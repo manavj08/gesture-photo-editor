@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Gesture Photo Editor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="/static/css/app.css"/>
+</head>
+<body>
+
+<!-- ── Mobile wall ────────────────────────────────────────────────────────── -->
+<div id="mobile-wall">
+  <div class="mw-icon">🖐</div>
+  <h2>Desktop required</h2>
+  <p>Gesture Photo Editor uses your webcam and hand-tracking AI. It needs a screen of at least 900 px wide to work correctly. Please open it on a desktop or laptop browser.</p>
+</div>
+
+<!-- ── First-run onboarding overlay ──────────────────────────────────────── -->
+<div id="onboarding">
+  <div class="ob-card">
+    <h2>Welcome to Gesture<em>.</em>Editor</h2>
+    <p class="sub">Control your photo editor hands-free. Here's how:</p>
+
+    <div class="ob-grid">
+      <div class="ob-row"><span class="ob-g">👍 Thumb Up + move ↑↓</span><span class="ob-a">Adjust brightness</span></div>
+      <div class="ob-row"><span class="ob-g">👆 L-shape + move ←→</span><span class="ob-a">Cycle filters</span></div>
+      <div class="ob-row"><span class="ob-g">🤏 Pinch hold</span><span class="ob-a">Cursor mode</span></div>
+      <div class="ob-row"><span class="ob-g">🤏 Pinch + spread</span><span class="ob-a">Zoom in</span></div>
+      <div class="ob-row"><span class="ob-g">🤏 Pinch + close</span><span class="ob-a">Zoom out ← new</span></div>
+      <div class="ob-row"><span class="ob-g">🖐 Open palm + rotate</span><span class="ob-a">Rotate image</span></div>
+      <div class="ob-row"><span class="ob-g">🕷 Spider-Man 1s</span><span class="ob-a">Fit to screen</span></div>
+      <div class="ob-row"><span class="ob-g">🤘 Rock sign 2s</span><span class="ob-a">Save image</span></div>
+    </div>
+
+    <p class="ob-note">
+      💡 Tip: all gestures need a 1-second hold to activate (except rock sign which needs 2s).
+      The green bar below the gesture name shows hold progress.
+      <br>Ctrl+Z / Ctrl+Shift+Z for undo / redo. Ctrl+S to save.
+    </p>
+
+    <button class="btn go" id="ob-dismiss">Got it — start editing</button>
+  </div>
+</div>
+
+<!-- ── Header ─────────────────────────────────────────────────────────────── -->
+<header>
+  <div class="logo">Gesture<em>.</em>Editor</div>
+  <div class="pills">
+    <span id="p-s"   class="pill">NO SESSION</span>
+    <span id="p-c"   class="pill">CAM OFF</span>
+    <span id="p-mp"  class="pill">MP LOADING</span>
+    <span id="p-fps" class="pill">— FPS</span>
+    <span id="p-mode"class="pill">NO MODE</span>
+  </div>
+</header>
+
+<!-- ── Main layout ────────────────────────────────────────────────────────── -->
+<div class="layout">
+
+  <!-- LEFT — camera + gesture readout -->
+  <div class="left">
+    <div class="slbl">📷 Live Camera</div>
+    <div id="cam-wrap">
+      <video id="raw-video" autoplay playsinline muted></video>
+      <canvas id="cam-canvas"></canvas>
+      <div id="mode-badge"></div>
+    </div>
+    <div class="cam-row">
+      <button class="btn go" id="b-start">Start Camera</button>
+      <button class="btn"    id="b-stop"  disabled>Stop</button>
+    </div>
+    <div class="gbox">
+      <div class="ghint">DETECTED GESTURE</div>
+      <div class="gname" id="gname">—</div>
+      <div class="dbt"><div class="dbf" id="dbf"></div></div>
+    </div>
+    <div class="legend">
+      <div class="lsec">ACTIVATE MODES</div>
+      <div class="lr"><span class="lg">👍 Thumb Up</span>   <span class="la">Enter brightness mode</span></div>
+      <div class="lr"><span class="lg">👆 L-shape</span>    <span class="la">Enter filter mode</span></div>
+      <div class="lr"><span class="lg">👎 Thumb Down</span> <span class="la">Exit any mode</span></div>
+
+      <div class="lsec">INSIDE MODES</div>
+      <div class="lr"><span class="lg">☝ Index finger ↑↓</span><span class="la">Adjust brightness</span></div>
+      <div class="lr"><span class="lg">☝ Index finger ←→</span><span class="la">Scrub filters</span></div>
+
+      <div class="lsec">ZOOM / PAN</div>
+      <div class="lr"><span class="lg">🤏 Pinch hold</span>   <span class="la">Cursor / pan mode</span></div>
+      <div class="lr"><span class="lg">🤏 Spread fingers</span><span class="la">Zoom in</span></div>
+      <div class="lr"><span class="lg">🤏 Close fingers</span> <span class="la">Zoom out ← new</span></div>
+
+      <div class="lsec">OTHER</div>
+      <div class="lr"><span class="lg">🖐 Open palm + rotate</span><span class="la">Rotate image</span></div>
+      <div class="lr"><span class="lg">🕷 Spider-Man 1s</span>   <span class="la">Fit to screen</span></div>
+      <div class="lr"><span class="lg">🤘 Rock sign 2s</span>    <span class="la">Save image</span></div>
+    </div>
+  </div>
+
+  <!-- CENTRE — image canvas -->
+  <div class="centre">
+    <div id="sbar"><div id="sfill"></div></div>
+    <div class="imgwrap" id="iw">
+      <div class="ph" id="ph">
+        <div class="big">🖼</div>
+        Upload an image to begin<br>
+        <span style="font-size:.68rem">Use gestures or the buttons →</span>
+      </div>
+      <img id="ia" class="dimg" src="" alt=""/>
+      <img id="ib" class="dimg" src="" alt=""/>
+      <canvas id="ov-canvas"></canvas>
+      <div id="flash"></div>
+    </div>
+    <div class="ibar" id="ibar">
+      <span>Filter:<span class="v" id="i-f">None</span></span>
+      <span>Zoom:<span class="v" id="i-z">100</span>%</span>
+      <span>Rot:<span class="v" id="i-r">0</span>°</span>
+      <span>Bright:<span class="v" id="i-b">+0</span></span>
+    </div>
+  </div>
+
+  <!-- RIGHT — controls -->
+  <div class="right">
+    <!-- Upload drop zone -->
+    <div class="uz" id="uz" onclick="document.getElementById('fin').click()">
+      <div class="ui">⬆</div>
+      Click or drag image
+      <input type="file" id="fin" accept="image/*"/>
+    </div>
+
+    <!-- Undo / Redo -->
+    <div class="cg">
+      <div class="cl">↩ History</div>
+      <div class="cr">
+        <button class="btn" id="b-undo" onclick="ed('undo')" disabled>↩ Undo</button>
+        <button class="btn" id="b-redo" onclick="ed('redo')" disabled>↪ Redo</button>
+      </div>
+    </div>
+
+    <!-- Brightness -->
+    <div class="cg">
+      <div class="cl">☀ Brightness</div>
+      <div class="cr">
+        <button class="btn" onclick="ed('brightness_down')">− Dark</button>
+        <button class="btn" onclick="ed('brightness_up')">+ Bright</button>
+      </div>
+    </div>
+
+    <!-- Filter -->
+    <div class="cg">
+      <div class="cl">🎨 Filter</div>
+      <div class="cr">
+        <button class="btn" onclick="ed('filter_prev')">◀ Prev</button>
+        <button class="btn" onclick="ed('filter_next')">Next ▶</button>
+      </div>
+      <div id="flbl">None</div>
+    </div>
+
+    <!-- Rotate -->
+    <div class="cg">
+      <div class="cl">↻ Rotate</div>
+      <div class="cr">
+        <button class="btn" onclick="ed('rotate_ccw')">↺ CCW</button>
+        <button class="btn" onclick="ed('rotate_cw')">↻ CW</button>
+      </div>
+    </div>
+
+    <!-- Zoom -->
+    <div class="cg">
+      <div class="cl">🔍 Zoom</div>
+      <div class="cr">
+        <button class="btn" onclick="ed('zoom_out')">− Out</button>
+        <button class="btn" onclick="ed('zoom_in')">+ In</button>
+      </div>
+      <div class="cr">
+        <button class="btn" style="flex:1" onclick="ed('fit')">Fit Screen</button>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="cg">
+      <div class="cl">⚙ Actions</div>
+      <div class="cr">
+        <button class="btn danger" onclick="ed('reset')">Reset All</button>
+      </div>
+      <!-- Save is deliberately prominent — full width, larger text -->
+      <button class="btn go" id="b-save" onclick="doSave()" disabled>💾 Save Image  <small style="opacity:.7;font-size:.5rem">(Ctrl+S)</small></button>
+      <a id="dlink" class="btn go">⬇ Download</a>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script type="module" src="/static/js/app.js"></script>
+</body>
+</html>
