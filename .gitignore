@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+venv/
+.venv/
+env/
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+!.env.local.example
+*.pem
+*.key
+*.crt
+*.pfx
+
+# Databases & Runtime Data
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+instance/
+*.log
+logs/
+
+# Frontend / Node
+node_modules/
+dist/
+build/
+.next/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
